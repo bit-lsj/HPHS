@@ -1,0 +1,23 @@
+<!-- Copy of launch/move_base.launch plus one parameter. Upstream sets
+     "base_gocal_planner" (typo), so move_base runs its default navfn/NavfnROS planner
+     (whose /move_base/NavfnROS/plan topic explorer.py listens to) and the
+     default_tolerance: 1.5 of param/base_global_planner_params.yaml is never applied
+     (NavfnROS default 0.0). With tolerance 0 navfn returns an empty plan whenever the
+     selected frontier lies inside the inflated radius of an obstacle cell, and the robot
+     stalls forever (observed in the maze world). Set navfn_tolerance:=0.0 to reproduce
+     the upstream behaviour. -->
+<launch>
+    <arg name="navfn_tolerance" default="1.5"/>
+    <node pkg="move_base" type="move_base" respawn="false" name="move_base" output="log" clear_params="true">
+        <param name="base_gocal_planner" value="global_planner/GlobalPlanner"/>
+        <rosparam file="$(find HPHS)/param/costmap_common_params.yaml" command="load" ns="global_costmap" />
+        <rosparam file="$(find HPHS)/param/costmap_common_params.yaml" command="load" ns="local_costmap" />
+        <rosparam file="$(find HPHS)/param/local_costmap_params.yaml" command="load" />
+        <rosparam file="$(find HPHS)/param/global_costmap_params.yaml" command="load" />
+        <rosparam file="$(find HPHS)/param/base_local_planner_params.yaml" command="load" />
+        <rosparam file="$(find HPHS)/param/base_global_planner_params.yaml" command="load" />
+        <param name="NavfnROS/default_tolerance" value="$(arg navfn_tolerance)"/>
+        <remap from="cmd_vel" to="/0/cmd_vel"/>
+        <remap from="odom" to="/state_estimation"/>
+    </node>
+</launch>

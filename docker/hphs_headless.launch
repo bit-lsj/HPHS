@@ -1,0 +1,64 @@
+<!-- Headless version of launch/exploration.launch: same nodes and parameters, but
+     gzserver only (gui:=false, headless), no RViz, and no camera model (unused by HPHS,
+     needs an OpenGL context). Vehicle simulator block copied from launch/cmu_vehicle_simulator.launch. -->
+<launch>
+  <arg name="world_name" default="maze"/>
+  <arg name="vehicleHeight" default="0.75"/>
+  <arg name="cameraOffsetZ" default="0"/>
+  <arg name="vehicleX" default="0"/>
+  <arg name="vehicleY" default="0"/>
+  <arg name="terrainZ" default="0"/>
+  <arg name="vehicleYaw" default="0"/>
+  <arg name="navfn_tolerance" default="1.5"/>
+
+  <include file="$(find local_planner)/launch/local_planner.launch">
+    <arg name="cameraOffsetZ" value="$(arg cameraOffsetZ)"/>
+    <arg name="goalX" value="$(arg vehicleX)"/>
+    <arg name="goalY" value="$(arg vehicleY)"/>
+  </include>
+  <include file="$(find terrain_analysis)/launch/terrain_analysis.launch"/>
+
+  <include file="$(find gazebo_ros)/launch/empty_world.launch">
+    <arg name="paused" value="false"/>
+    <arg name="use_sim_time" value="true"/>
+    <arg name="gui" value="false"/>
+    <arg name="headless" value="true"/>
+    <arg name="world_name" value="$(find HPHS)/world/$(arg world_name).world"/>
+  </include>
+
+  <param name="lidar_description" command="$(find xacro)/xacro --inorder '$(find vehicle_simulator)/urdf/lidar.urdf.xacro'"/>
+  <node pkg="gazebo_ros" type="spawn_model" name="spawn_lidar" args="-urdf -param /lidar_description -model lidar"/>
+  <param name="robot_description" command="$(find xacro)/xacro --inorder '$(find vehicle_simulator)/urdf/robot.urdf.xacro'"/>
+  <node pkg="gazebo_ros" type="spawn_model" name="spawn_robot" args="-urdf -param /robot_description -model robot"/>
+
+  <node pkg="vehicle_simulator" type="vehicleSimulator" name="vehicleSimulator" output="log" required="true">
+    <param name="use_gazebo_time" type="bool" value="false"/>
+    <param name="sensorOffsetX" value="0"/>
+    <param name="sensorOffsetY" value="0"/>
+    <param name="vehicleHeight" value="$(arg vehicleHeight)"/>
+    <param name="cameraOffsetZ" value="$(arg cameraOffsetZ)"/>
+    <param name="vehicleX" value="$(arg vehicleX)"/>
+    <param name="vehicleY" value="$(arg vehicleY)"/>
+    <param name="vehicleZ" value="0"/>
+    <param name="terrainZ" value="$(arg terrainZ)"/>
+    <param name="vehicleYaw" value="$(arg vehicleYaw)"/>
+    <param name="terrainVoxelSize" value="0.05"/>
+    <param name="groundHeightThre" value="0.1"/>
+    <param name="adjustZ" value="true"/>
+    <param name="terrainRadiusZ" value="1.0"/>
+    <param name="minTerrainPointNumZ" value="5"/>
+    <param name="smoothRateZ" value="0.5"/>
+    <param name="adjustIncl" value="true"/>
+    <param name="terrainRadiusIncl" value="2.0"/>
+    <param name="minTerrainPointNumIncl" value="200"/>
+    <param name="smoothRateIncl" value="0.5"/>
+    <param name="InclFittingThre" value="0.2"/>
+    <param name="maxIncl" value="30.0"/>
+  </node>
+
+  <include file="$(find sensor_scan_generation)/launch/sensor_scan_generation.launch"/>
+  <include file="$(find HPHS)/launch/octomap_server.launch"/>
+  <include file="$(find HPHS)/docker/move_base.launch">
+    <arg name="navfn_tolerance" value="$(arg navfn_tolerance)"/>
+  </include>
+</launch>
